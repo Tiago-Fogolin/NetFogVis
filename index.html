@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetFogVis</title>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ── LOD Panel ─────────────────────────────────────────── */
+    #lod-toggle {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 100;
+      padding: 6px 12px;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      border: none;
+      border-radius: 6px;
+      font: 600 12px/1 system-ui, sans-serif;
+      cursor: pointer;
+      letter-spacing: .04em;
+      user-select: none;
+    }
+    #lod-toggle:hover { background: #2a2a4e; }
+
+    #lod-panel {
+      position: fixed;
+      top: 44px;
+      right: 12px;
+      z-index: 99;
+      width: 270px;
+      background: rgba(20, 20, 36, 0.93);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 8px;
+      padding: 14px 16px 16px;
+      color: #ddd;
+      font: 12px/1.5 system-ui, sans-serif;
+      display: none;
+    }
+    #lod-panel.open { display: block; }
+
+    #lod-panel h3 {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: #aaa;
+      margin-bottom: 12px;
+    }
+
+    .lod-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .lod-row label {
+      font-size: 11px;
+      color: #bbb;
+      grid-column: 1 / -1;
+      margin-bottom: 2px;
+    }
+    .lod-row input[type=range] {
+      width: 100%;
+      accent-color: #5b8dee;
+      cursor: pointer;
+    }
+    .lod-row span {
+      font-size: 11px;
+      font-weight: 600;
+      color: #7eb8f7;
+      min-width: 46px;
+      text-align: right;
+    }
+
+    .lod-sep {
+      border: none;
+      border-top: 1px solid rgba(255,255,255,.08);
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+
+  <button id="lod-toggle">⚙ LOD</button>
+
+  <div id="lod-panel">
+    <h3>Configuração de LOD</h3>
+
+    <div class="lod-row">
+      <label>Sem arestas abaixo de zoom</label>
+      <input type="range" id="s-no-edge" min="0.001" max="0.1" step="0.001" value="0.02">
+      <span id="v-no-edge">0.020</span>
+    </div>
+
+    <div class="lod-row">
+      <label>Linhas simples abaixo de zoom</label>
+      <input type="range" id="s-simple" min="0.01" max="0.5" step="0.01" value="0.10">
+      <span id="v-simple">0.10</span>
+    </div>
+
+    <hr class="lod-sep">
+
+    <div class="lod-row">
+      <label>Sem arestas acima de N nós visíveis</label>
+      <input type="range" id="s-no-edge-count" min="100" max="20000" step="100" value="5000">
+      <span id="v-no-edge-count">5000</span>
+    </div>
+
+    <div class="lod-row">
+      <label>Linhas simples acima de N nós visíveis</label>
+      <input type="range" id="s-simple-count" min="50" max="5000" step="50" value="1000">
+      <span id="v-simple-count">1000</span>
+    </div>
+
+    <hr class="lod-sep">
+
+    <div class="lod-row">
+      <label>Cap de arestas — LOD 1 (simples)</label>
+      <input type="range" id="s-cap1" min="1000" max="50000" step="500" value="10000">
+      <span id="v-cap1">10000</span>
+    </div>
+
+    <div class="lod-row">
+      <label>Cap de arestas — LOD 2 (completo)</label>
+      <input type="range" id="s-cap2" min="500" max="20000" step="500" value="8000">
+      <span id="v-cap2">8000</span>
+    </div>
+  </div>
+
+  <script type="module">
+    import { init, createRandomGraph, setLODConfig } from './src/index.js';
+
+    const container = document.getElementById('canvas-container');
+    await init(container, { background: 0xffffff, quality: 4, hoverEdgeMode: false });
+
+    createRandomGraph(10000, 170, { directed: false });
+
+    // ── Panel toggle ──────────────────────────────────────────
+    const panel  = document.getElementById('lod-panel');
+    document.getElementById('lod-toggle').addEventListener('click', () => {
+      panel.classList.toggle('open');
+    });
+
+    // ── Slider wiring ─────────────────────────────────────────
+    function wire(sliderId, valueId, decimals, cfgKey) {
+      const slider = document.getElementById(sliderId);
+      const label  = document.getElementById(valueId);
+      slider.addEventListener('input', () => {
+        const val = parseFloat(slider.value);
+        label.textContent = decimals > 0 ? val.toFixed(decimals) : String(val);
+        setLODConfig({ [cfgKey]: val });
+      });
+    }
+
+    wire('s-no-edge',       'v-no-edge',       3, 'noEdgeScale');
+    wire('s-simple',        'v-simple',        2, 'simpleScale');
+    wire('s-no-edge-count', 'v-no-edge-count', 0, 'noEdgeCount');
+    wire('s-simple-count',  'v-simple-count',  0, 'simpleCount');
+    wire('s-cap1',          'v-cap1',          0, 'capLOD1');
+    wire('s-cap2',          'v-cap2',          0, 'capLOD2');
+  </script>
+</body>
+</html>

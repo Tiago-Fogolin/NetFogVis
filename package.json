@@ -1,0 +1,27 @@
+{
+  "name": "netfogvis",
+  "version": "1.0.0",
+  "description": "WebGL network-graph visualiser built on PixiJS",
+  "keywords": ["graph", "network", "visualization", "pixi", "webgl"],
+  "license": "ISC",
+  "main": "dist/netfog-viewer.umd.cjs",
+  "module": "dist/netfog-viewer.js",
+  "exports": {
+    ".": {
+        "import": "./dist/netfog-viewer.mjs",
+        "require": "./dist/netfog-viewer.umd.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "pixi.js": "^8.18.1",
+    "vite": "^5.0.0"
+  }
+}
